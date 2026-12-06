@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chatter Lab: Perspective-taking study</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- jsPsych core + plugins (copied into lib/ so the study does not depend on a CDN) -->
+  <script src="lib/jspsych.js"></script>
+  <script src="lib/jszip.min.js"></script>
+  <script src="lib/plugin-html-button-response.js"></script>
+  <script src="lib/plugin-audio-button-response.js"></script>
+  <script src="lib/plugin-survey-html-form.js"></script>
+  <script src="lib/plugin-mirror-camera.js"></script>
+  <script src="lib/plugin-preload.js"></script>
+  <link rel="stylesheet" href="lib/jspsych.css">
+
+  <style>
+    body { background: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .page { max-width: 760px; margin: 0 auto; text-align: left; line-height: 1.5; font-size: 18px; }
+    .page h2 { text-align: center; }
+    .page img { max-width: 100%; height: auto; display: block; margin: 12px auto; }
+    .consent-box { max-height: 55vh; overflow-y: auto; border: 1px solid #ccc; padding: 12px 18px; font-size: 15px; }
+    .consent-box h4 { margin: 14px 0 4px; }
+    .centered { text-align: center; }
+    .small { font-size: 15px; color: #444; }
+    .checklist label { display: block; margin: 10px 0; text-align: left; }
+    /* Full-screen stimulus video (used by the custom lookit-video plugin) */
+    .lv-wrap { position: fixed; inset: 0; background: #000; cursor: none; z-index: 9999; }
+    .lv-wrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .lv-msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+              text-align: center; color: #fff; background: #000; font-size: 28px; padding: 40px; cursor: default; }
+  </style>
+</head>
+<body>
+  <script src="text.js"></script>
+  <script src="experiment.js"></script>
+</body>
+</html>
