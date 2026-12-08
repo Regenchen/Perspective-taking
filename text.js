@@ -42,7 +42,7 @@ const TEXT = {
   positionTest: {
     prompt: `
       <h2>Camera check 📷</h2>
-      <p>Please make sure your child's <strong>whole face</strong> is visible in the picture below.</p>`,
+      <p>Please make sure your child's <strong>whole face</strong> is visible in the picture above.</p>`,
     button: 'Start the study!',
   },
 

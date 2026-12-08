@@ -23,6 +23,11 @@
     .consent-box { max-height: 55vh; overflow-y: auto; border: 1px solid #ccc; padding: 12px 18px; font-size: 15px; }
     .consent-box h4 { margin: 14px 0 4px; }
     .centered { text-align: center; }
+    /* Camera check page: keep the live preview small enough that the button is visible without scrolling */
+    #jspsych-mirror-camera-video { display: block; margin: 0 auto; width: auto; height: auto;
+                                   max-width: 90%; max-height: 38vh; background: #000; }
+    #jspsych-mirror-camera-prompt h2 { margin: 12px 0 4px; }
+    #jspsych-mirror-camera-prompt p { margin: 4px 0; }
     .small { font-size: 15px; color: #444; }
     .checklist label { display: block; margin: 10px 0; text-align: left; }
     /* Full-screen stimulus video (used by the custom lookit-video plugin) */
