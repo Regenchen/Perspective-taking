@@ -5,6 +5,9 @@
  * - Written with backticks (`...`) so they can span several lines.
  * - Keep this file loaded BEFORE experiment.js (index.html already does).
  * ========================================================================== */
+// Box folder where participants upload their zip file.
+const BOX_URL = 'https://uchicago.app.box.com/f/6f5d532747be40718dc1276c5057d901';
+
 const TEXT = {
 
   /* ---- Step 0: participant ID (also used in the saved file names) ---- */
@@ -73,14 +76,20 @@ const TEXT = {
       us by then, feel free to reach out at chatterlab@uchicago.edu.</p>
       <p><strong>Thank you so much for participating! We're so glad to witness part of your child's developmental
       journey.</strong></p>
-      <p style="border:2px solid #444; padding:12px; border-radius:6px"><strong>One last step:</strong> when you click
-      <strong>Finish</strong>, a zip file with your session's recordings will download to your computer. Please
-      <strong>email that zip file to chatterlab@uchicago.edu</strong> so we can receive your child's data and send your
-      gift card.</p>`,
+      <div style="border:3px solid #c0392b; background:#fff5f4; padding:14px 16px; border-radius:8px; margin-top:20px">
+        <p style="margin:0 0 8px"><strong style="font-size:1.15em">⚠️ Important: you must click “Finish” below to
+        start the download.</strong></p>
+        <p style="margin:0 0 8px">Nothing is saved until you click <strong>Finish</strong>. A zip file with your
+        session's recordings will then download to your computer.</p>
+        <p style="margin:0"><strong>Please upload that zip file to our UChicago Box folder:</strong>
+        <a href="${BOX_URL}" target="_blank" rel="noopener noreferrer"><strong>click here to open the upload page</strong></a>
+        so we can receive your child's data and send your gift card.</p>
+      </div>`,
     button: 'Finish',
     goodbye: `<h2>All done!</h2>
-      <p>Please email the zip file that just downloaded to <strong>chatterlab@uchicago.edu</strong>.
-      If you can't find it, check your Downloads folder.</p>
+      <p>A zip file with your recordings should have just downloaded. (If you can't find it, check your Downloads folder.)</p>
+      <p><strong>Please upload the zip file to our UChicago Box folder:</strong>
+      <a href="${BOX_URL}" target="_blank" rel="noopener noreferrer"><strong>click here to open the upload page</strong></a>.</p>
       <p>You may then close this window.</p>`,
   },
 };
