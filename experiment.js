@@ -8,7 +8,7 @@
  *
  * Open index.html through a web server (camera access needs https or localhost):
  *     python3 -m http.server 8000     ->  http://localhost:8000
- * Optional URL parameters:  ?pid=ABC123   ?side=left|right
+ * Optional URL parameter:  ?pid=ABC123  (skips the participant ID page)
  * ========================================================================== */
 
 /* -------------------------------- CONFIG ---------------------------------- */
@@ -34,11 +34,6 @@ const CONFIG = {
 const params = new URLSearchParams(window.location.search);
 let participantId = params.get('pid') ||
   'P' + Math.random().toString(36).slice(2, 8).toUpperCase();
-
-// The Lookit "random-parameter-set": one blocker side per child.
-const blockerSide = ['left', 'right'].includes(params.get('side'))
-  ? params.get('side')
-  : (Math.random() < 0.5 ? 'left' : 'right');
 
 const state = {
   exitRequested: false,
@@ -90,9 +85,49 @@ const restBlocks = jsPsych.randomization.shuffle(
   [1, 2, 3, 4, 5].filter((b) => b !== firstBlock));
 const blockOrder = [firstBlock, ...restBlocks];
 
+// Test-trial schedule: which blocker side each test video gets.
+//  - Sides are RANDOM (not alternating) but every child gets exactly 5 leftblocker
+//    and 5 rightblocker test trials.
+//  - Each block has two stimuli: BLOCKS[b].left[0]/right[0] ("stimulus 0") and
+//    BLOCKS[b].left[1]/right[1] ("stimulus 1"). Within a child, stimulus 0 is on the
+//    left in 2 or 3 of the 5 blocks and stimulus 1 in the other 3 or 2, so each
+//    stimulus appears on each side as equally often as 5 blocks allow.
+//  - Block order and the order of the two videos within a block are random.
+//  - To avoid long streaks, no more than MAX_SAME_SIDE_IN_A_ROW test trials in a
+//    row share a side (set it to 10 to turn this off).
+const MAX_SAME_SIDE_IN_A_ROW = 3;
+
+function drawSchedule() {
+  const stim0Left = Math.random() < 0.5 ? 2 : 3;   // how many blocks put stimulus 0 on the left
+  const pick = (k) => new Set(jsPsych.randomization.shuffle(blockOrder).slice(0, k));
+  const leftFor = [pick(stim0Left), pick(5 - stim0Left)]; // blocks where stimulus 0 / 1 is on the left
+  const sched = {};   // block number -> [{file, side, stimulus_index}, ...] in presentation order
+  blockOrder.forEach((b) => {
+    sched[b] = jsPsych.randomization.shuffle([0, 1]).map((idx) => {
+      const side = leftFor[idx].has(b) ? 'left' : 'right';
+      return { file: BLOCKS[b][side][idx], side, stimulus_index: idx };
+    });
+  });
+  return sched;
+}
+
+function longestRun(sched) {
+  let best = 0, run = 0, prev = null;
+  blockOrder.flatMap((b) => sched[b]).forEach((t) => {
+    run = t.side === prev ? run + 1 : 1;
+    prev = t.side;
+    best = Math.max(best, run);
+  });
+  return best;
+}
+
+let schedule = drawSchedule();
+for (let tries = 0; longestRun(schedule) > MAX_SAME_SIDE_IN_A_ROW && tries < 1000; tries++) {
+  schedule = drawSchedule();
+}
+
 jsPsych.data.addProperties({
   participant_id: participantId,
-  blocker_side: blockerSide,
   block_order: blockOrder.join('-'),
   user_agent: navigator.userAgent,
 });
@@ -164,6 +199,7 @@ class LookitVideoPlugin {
       video_src:      { type: jsPsychModule.ParameterType.STRING, default: undefined },
       trial_id:       { type: jsPsychModule.ParameterType.STRING, default: 'video' },
       trial_order:    { type: jsPsychModule.ParameterType.INT,    default: 0 },
+      file_label:     { type: jsPsychModule.ParameterType.STRING, default: '' },
       record:         { type: jsPsychModule.ParameterType.BOOL,   default: false },
       pause_key:      { type: jsPsychModule.ParameterType.STRING, default: ' ' },
       pause_text:     { type: jsPsychModule.ParameterType.HTML_STRING, default: '' },
@@ -251,7 +287,8 @@ class LookitVideoPlugin {
         if (blob) {
           const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
           const order = String(trial.trial_order).padStart(2, '0');
-          att.file = `${fileStem()}_T${order}_${trial.trial_id}_attempt${att.attempt}.${ext}`;
+          const label = trial.file_label ? `_${slug(trial.file_label)}` : '';
+          att.file = `${fileStem()}_T${order}_${trial.trial_id}${label}_attempt${att.attempt}.${ext}`;
           await persistFile(att.file, blob);
         }
         data.attempts.push(att);
@@ -476,7 +513,7 @@ const preloadAll = {
   type: jsPsychPreload,
   video: [mp4('preperation')].concat(blockOrder.flatMap((b) => [
     mp4(BLOCKS[b].first),
-    ...BLOCKS[b][blockerSide].map(mp4),
+    ...schedule[b].map((t) => t.file).map(mp4),
   ])),
   message: TEXT.video.loading,
   show_progress_bar: true,
@@ -487,11 +524,12 @@ preloadAll.video.push(mp4(ENDING_VIDEO));
 // trial_order = position among ALL video trials (intro = 1, then each block's
 // first video and its two test videos), whether or not they are recorded.
 let videoCounter = 0;
-const videoTrial = (trial_id, file, record, extraData = {}) => ({
+const videoTrial = (trial_id, file, record, extraData = {}, fileLabel = '') => ({
   type: LookitVideoPlugin,
   video_src: mp4(file),
   trial_id,
   trial_order: ++videoCounter,
+  file_label: fileLabel,
   record,
   pause_text: TEXT.video.pauseText,
   pause_instruction: TEXT.video.pauseInstruction,
@@ -504,15 +542,17 @@ const videoTrial = (trial_id, file, record, extraData = {}) => ({
 const introVideo = videoTrial('intro-video', 'preperation', true, { phase: 'intro' });
 
 // Each block: a non-recorded "first" video, then the two recorded test videos
-// in random order.
+// (order and blocker side come from `schedule`). Recorded files include the
+// stimulus name, e.g. LK042_2026-12-10_T03_block3-video1_apple_correct_leftblocker_attempt1.webm
 function buildBlock(b, position) {
   const def = BLOCKS[b];
-  const info = { phase: 'experiment', block: b, block_position: position, blocker_side: blockerSide };
-  const tests = jsPsych.randomization.shuffle(def[blockerSide]);
+  const info = { phase: 'experiment', block: b, block_position: position };
   return [
     videoTrial(`block${b}-first`, def.first, false, { ...info, role: 'first' }),
-    ...tests.map((file, i) =>
-      videoTrial(`block${b}-video${i + 1}`, file, true, { ...info, role: 'test', test_order: i + 1 })),
+    ...schedule[b].map((t, i) =>
+      videoTrial(`block${b}-video${i + 1}`, t.file, true,
+        { ...info, role: 'test', test_order: i + 1, blocker_side: t.side, stimulus_index: t.stimulus_index },
+        t.file)),
   ];
 }
 const experimentTrials = blockOrder.flatMap((b, i) => buildBlock(b, i + 1));
